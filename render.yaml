@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: do-list-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      - key: DB_PATH
+        value: ./data/dolist.sqlite

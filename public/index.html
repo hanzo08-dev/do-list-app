@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="description" content="Do List — Organize activities, manage work, and stay on top of reminders across desktop and mobile." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Do List" />
+  <title>Do List — Tasks & Reminders</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- ================= AUTH VIEW ================= -->
+  <main id="auth-view" class="auth-screen hidden" aria-label="Authentication">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>Do List</h1>
+          <p class="auth-subtitle">Your private workspace for tasks &amp; reminders</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Account mode">
+        <button id="tab-login" class="auth-tab active" role="tab" aria-selected="true" type="button">Sign In</button>
+        <button id="tab-register" class="auth-tab" role="tab" aria-selected="false" type="button">Create Account</button>
+      </div>
+
+      <div id="auth-alert" class="form-alert hidden" role="alert"></div>
+
+      <form id="auth-form" novalidate>
+        <div id="field-name-wrap" class="form-group hidden">
+          <label for="auth-name">Full Name</label>
+          <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g., Alex Morgan" maxlength="80" />
+          <span class="field-error" id="err-auth-name"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">Email Address</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          <span class="field-error" id="err-auth-email"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <div class="password-wrap">
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" required />
+            <button type="button" id="toggle-password" class="icon-btn subtle" aria-label="Show password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <span class="field-error" id="err-auth-password"></span>
+        </div>
+
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <p class="auth-footnote">Private by design — your tasks stay linked exclusively to your account.</p>
+    </div>
+  </main>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="app-view" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar" aria-label="Task Navigation">
+      <div class="sidebar-header">
+        <div class="brand-inline">
+          <div class="brand-logo sm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <span class="brand-title">Do List</span>
+        </div>
+        <button id="btn-close-sidebar" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Daily progress card -->
+      <div class="progress-card" aria-label="Task completion progress">
+        <div class="progress-top">
+          <span class="progress-label">Overall Completion</span>
+          <span id="progress-percent" class="progress-value">0%</span>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-role">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progress-done-text">0 completed</span>
+          <span id="progress-pending-text">0 remaining</span>
+        </div>
+      </div>
+
+      <!-- Smart Views -->
+      <nav class="nav-section" aria-label="Smart Views">
+        <p class="nav-heading">Views</p>
+        <button class="nav-item active" data-view="today" type="button">
+          <span class="nav-icon" aria-hidden="true">☀️</span>
+          <span class="nav-label">Today</span>
+          <span class="nav-badge" id="badge-today">0</span>
+        </button>
+        <button class="nav-item" data-view="week" type="button">
+          <span class="nav-icon" aria-hidden="true">📅</span>
+          <span class="nav-label">Next 7 Days</span>
+          <span class="nav-badge" id="badge-week">0</span>
+        </button>
+        <button class="nav-item" data-view="pending" type="button">
+          <span class="nav-icon" aria-hidden="true">📋</span>
+          <span class="nav-label">Active Tasks</span>
+          <span class="nav-badge" id="badge-pending">0</span>
+        </button>
+        <button class="nav-item" data-view="overdue" type="button">
+          <span class="nav-icon" aria-hidden="true">⏰</span>
+          <span class="nav-label">Overdue</span>
+          <span class="nav-badge danger" id="badge-overdue">0</span>
+        </button>
+        <button class="nav-item" data-view="completed" type="button">
+          <span class="nav-icon" aria-hidden="true">✅</span>
+          <span class="nav-label">Completed</span>
+          <span class="nav-badge" id="badge-completed">0</span>
+        </button>
+        <button class="nav-item" data-view="all" type="button">
+          <span class="nav-icon" aria-hidden="true">🗂️</span>
+          <span class="nav-label">All Tasks</span>
+          <span class="nav-badge" id="badge-all">0</span>
+        </button>
+      </nav>
+
+      <!-- Custom Lists / Categories -->
+      <div class="nav-section lists-section">
+        <div class="nav-heading-row">
+          <p class="nav-heading">Lists</p>
+          <button id="btn-toggle-add-list" class="text-btn" type="button" aria-label="Add new list">+ New</button>
+        </div>
+
+        <form id="add-list-form" class="add-list-form hidden" novalidate>
+          <div class="add-list-row">
+            <input type="color" id="new-list-color" value="#4F46E5" aria-label="List color" />
+            <input type="text" id="new-list-name" placeholder="List name..." maxlength="40" required aria-label="List name" />
+          </div>
+          <div class="add-list-actions">
+            <button type="submit" class="btn btn-primary btn-xs">Add</button>
+            <button type="button" id="btn-cancel-add-list" class="btn btn-ghost btn-xs">Cancel</button>
+          </div>
+        </form>
+
+        <div id="category-list" class="category-list"></div>
+      </div>
+
+      <!-- User Footer -->
+      <div class="sidebar-footer">
+        <button id="btn-install-pwa" class="btn btn-secondary btn-full hidden" type="button">
+          📲 Install on Phone / PC
+        </button>
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar" aria-hidden="true">U</div>
+          <div class="user-info">
+            <strong id="user-name">User</strong>
+            <span id="user-email">user@example.com</span>
+          </div>
+          <button id="btn-logout" class="icon-btn subtle" title="Sign out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-open-sidebar" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h2 id="view-title" class="view-title">Today</h2>
+            <p id="view-subtitle" class="view-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-notifications" class="pill-btn" type="button" title="Configure reminder notifications">
+            <span id="notif-dot" class="status-dot"></span>
+            <span id="notif-label">Enable Alerts</span>
+          </button>
+          <button id="btn-theme" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+          <button id="btn-new-task" class="btn btn-primary desktop-only" type="button">
+            + New Task
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Reminder Alert Banner -->
+      <div id="reminder-banner" class="reminder-banner hidden" role="alert" aria-live="assertive"></div>
+
+      <!-- Controls Bar: Search, Priority Filter, Sort -->
+      <section class="controls-bar" aria-label="Search and filter tasks">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="search-input" type="search" placeholder="Search tasks... (press /)" aria-label="Search tasks" />
+        </div>
+
+        <div class="filter-controls">
+          <select id="filter-priority" aria-label="Filter by priority">
+            <option value="">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+
+          <select id="sort-tasks" aria-label="Sort tasks">
+            <option value="due_asc">Due Date (Soonest)</option>
+            <option value="priority">Priority (Highest)</option>
+            <option value="newest">Recently Added</option>
+            <option value="due_desc">Due Date (Latest)</option>
+          </select>
+
+          <button id="btn-clear-completed" class="btn btn-ghost btn-sm hidden" type="button">
+            Clear Completed
+          </button>
+        </div>
+      </section>
+
+      <!-- Quick Add Bar -->
+      <form id="quick-add-form" class="quick-add-form" novalidate>
+        <span class="quick-add-plus" aria-hidden="true">+</span>
+        <input id="quick-add-input" type="text" placeholder="Quick add a task... (Press Enter to save)" maxlength="160" aria-label="Quick add a task" />
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+      </form>
+
+      <!-- Task List Container -->
+      <main id="task-container" class="task-container" aria-live="polite">
+        <div class="loading-state">Loading your tasks...</div>
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav mobile-only" aria-label="Mobile navigation">
+      <button class="bottom-nav-item active" data-view="today" type="button">
+        <span aria-hidden="true">☀️</span>
+        <span>Today</span>
+      </button>
+      <button class="bottom-nav-item" data-view="week" type="button">
+        <span aria-hidden="true">📅</span>
+        <span>Week</span>
+      </button>
+      <button class="bottom-nav-fab" id="btn-mobile-add" type="button" aria-label="Add new task">
+        +
+      </button>
+      <button class="bottom-nav-item" data-view="pending" type="button">
+        <span aria-hidden="true">📋</span>
+        <span>Active</span>
+      </button>
+      <button class="bottom-nav-item" data-view="completed" type="button">
+        <span aria-hidden="true">✅</span>
+        <span>Done</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= ADD / EDIT TASK MODAL ================= -->
+  <div id="task-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="task-modal-title">New Task</h3>
+        <button type="button" class="icon-btn subtle" id="btn-close-task-modal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="task-form-alert" class="form-alert hidden" role="alert"></div>
+
+      <form id="task-form" novalidate>
+        <input type="hidden" id="task-id" />
+
+        <div class="form-group">
+          <label for="task-title">Task Title <span class="req">*</span></label>
+          <input id="task-title" type="text" placeholder="What needs to be done?" maxlength="160" required />
+          <span class="field-error" id="err-task-title"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="task-description">Notes / Details</label>
+          <textarea id="task-description" rows="3" placeholder="Add helpful details, links, or checklist notes..." maxlength="2000"></textarea>
+          <span class="field-error" id="err-task-description"></span>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="task-category">List</label>
+            <select id="task-category">
+              <option value="">No list (Inbox)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="task-due-date">Due Date</label>
+            <input id="task-due-date" type="date" />
+            <div class="quick-chips">
+              <button type="button" class="chip" data-quick-date="today">Today</button>
+              <button type="button" class="chip" data-quick-date="tomorrow">Tomorrow</button>
+              <button type="button" class="chip" data-quick-date="nextweek">+7 Days</button>
+              <button type="button" class="chip" data-quick-date="clear">Clear</button>
+            </div>
+            <span class="field-error" id="err-task-due-date"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="task-due-time">Due Time</label>
+            <input id="task-due-time" type="time" />
+            <span class="field-error" id="err-task-due-time"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="task-reminder">Reminder Notification</label>
+          <input id="task-reminder" type="datetime-local" />
+          <div class="quick-chips">
+            <button type="button" class="chip" data-quick-rem="due">At due time</button>
+            <button type="button" class="chip" data-quick-rem="before15">15m before</button>
+            <button type="button" class="chip" data-quick-rem="before60">1h before</button>
+            <button type="button" class="chip" data-quick-rem="clear">No reminder</button>
+          </div>
+          <span class="field-error" id="err-task-reminder"></span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-task">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-task">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRMATION MODAL ================= -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card modal-sm">
+      <h3 id="confirm-title">Confirm Action</h3>
+      <p id="confirm-message" class="confirm-text"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST CONTAINER ================= -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/reminders.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
